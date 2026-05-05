@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>PIX QR Code</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+</head>
+<body style="text-align:center; font-family:Arial; margin-top:50px;">
+
+<h2>Gerar QR Code PIX</h2>
+
+<p>Chave: <b>pix@upmais.com.br</b></p>
+
+<input type="number" id="valor" placeholder="Valor (ex: 10.50)">
+<br><br>
+<button onclick="gerar()">Gerar</button>
+
+<div id="qrcode"></div>
+<pre id="codigo"></pre>
+
+<script>
+function gerar() {
+  const chave = "pix@upmais.com.br";
+  const nome = "UPMAIS";
+  const cidade = "SAO JOSE";
+  const valor = parseFloat(document.getElementById("valor").value).toFixed(2);
+
+  if (!valor || valor <= 0) {
+    alert("Digite um valor válido");
+    return;
+  }
+
+  function format(id, value) {
+    return id + value.length.toString().padStart(2, '0') + value;
+  }
+
+  const gui = format("00", "BR.GOV.BCB.PIX");
+  const chavePix = format("01", chave);
+  const merchantAccount = format("26", gui + chavePix);
+
+  const payload =
+    format("00", "01") +
+    merchantAccount +
+    format("52", "0000") +
+    format("53", "986") +
+    format("54", valor) +
+    format("58", "BR") +
+    format("59", nome) +
+    format("60", cidade) +
+    format("62", format("05", "***"));
+
+  const payloadFinal = payload + "6304" + crc16(payload + "6304");
+
+  document.getElementById("codigo").textContent = payloadFinal;
+
+  document.getElementById("qrcode").innerHTML = "";
+  QRCode.toCanvas(payloadFinal, { width: 250 }, function (err, canvas) {
+    if (err) console.error(err);
+    document.getElementById("qrcode").appendChild(canvas);
+  });
+}
+
+function crc16(str) {
+  let crc = 0xFFFF;
+
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = (crc << 1) ^ 0x1021;
+      } else {
+        crc <<= 1;
+      }
+      crc &= 0xFFFF;
+    }
+  }
+
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+</script>
+
+</body>
+</html>
